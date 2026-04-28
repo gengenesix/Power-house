@@ -1,6 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import '../data/warehouse_data.dart';
 import '../models/app_user.dart';
+import '../widgets/search_overlay.dart';
+import 'inventory_screen.dart';
+import 'orders_screen.dart';
+import 'shipments_screen.dart';
+import 'suppliers_screen.dart';
+import 'reports_screen.dart';
+import 'settings_screen.dart';
 
 class DashboardScreen extends StatefulWidget {
   const DashboardScreen({super.key});
@@ -27,58 +35,6 @@ class _DashboardScreenState extends State<DashboardScreen>
     (icon: Icons.bar_chart_outlined, label: 'Reports'),
   ];
 
-  static const _orders = [
-    {
-      'id': '#PH-2847',
-      'customer': 'Acme Corporation',
-      'items': '12 items',
-      'status': 'Shipped',
-      'date': 'Today, 09:14',
-    },
-    {
-      'id': '#PH-2846',
-      'customer': 'TechStart Ltd',
-      'items': '5 items',
-      'status': 'Processing',
-      'date': 'Today, 08:32',
-    },
-    {
-      'id': '#PH-2845',
-      'customer': 'Global Trade Co',
-      'items': '30 items',
-      'status': 'Pending',
-      'date': 'Yesterday',
-    },
-    {
-      'id': '#PH-2844',
-      'customer': 'MegaMart Inc',
-      'items': '8 items',
-      'status': 'Delivered',
-      'date': 'Apr 26',
-    },
-    {
-      'id': '#PH-2843',
-      'customer': 'Swift Logistics',
-      'items': '15 items',
-      'status': 'Pending',
-      'date': 'Apr 26',
-    },
-    {
-      'id': '#PH-2842',
-      'customer': 'Harbor Supplies',
-      'items': '22 items',
-      'status': 'Shipped',
-      'date': 'Apr 25',
-    },
-  ];
-
-  static const _categories = [
-    ('Electronics', 1195, 42, Color(0xFF4285F4)),
-    ('Hardware & Tools', 796, 28, Color(0xFF34A853)),
-    ('Furniture', 427, 15, Color(0xFFF59E0B)),
-    ('Consumables', 284, 10, Color(0xFFEA4335)),
-    ('Other', 145, 5, Color(0xFF9AA0A6)),
-  ];
 
   @override
   void initState() {
@@ -245,9 +201,9 @@ class _DashboardScreenState extends State<DashboardScreen>
       child: _NavTile(
         icon: Icons.settings_outlined,
         label: 'Settings',
-        active: false,
+        active: _navIndex == 6,
         expanded: _sidebarExpanded,
-        onTap: () {},
+        onTap: () => setState(() => _navIndex = 6),
       ),
     );
   }
@@ -328,13 +284,20 @@ class _DashboardScreenState extends State<DashboardScreen>
   Widget _mainContent(bool narrow) {
     return Column(children: [
       _topBar(narrow),
-      Expanded(
-        child: _navIndex == 0
-            ? _dashboardBody()
-            : _comingSoon(_navItems[_navIndex].label),
-      ),
+      Expanded(child: _screenForIndex(_navIndex)),
     ]);
   }
+
+  Widget _screenForIndex(int idx) => switch (idx) {
+    0 => _dashboardBody(),
+    1 => const InventoryScreen(),
+    2 => const OrdersScreen(),
+    3 => const ShipmentsScreen(),
+    4 => const SuppliersScreen(),
+    5 => const ReportsScreen(),
+    6 => const SettingsScreen(),
+    _ => _dashboardBody(),
+  };
 
   Widget _topBar(bool narrow) {
     final hour = DateTime.now().hour;
@@ -369,26 +332,41 @@ class _DashboardScreenState extends State<DashboardScreen>
         ),
         const Spacer(),
         // Search bar
-        Container(
-          width: 220,
-          height: 34,
-          decoration: BoxDecoration(
-            color: const Color(0xFF161B22),
-            borderRadius: BorderRadius.circular(6),
-            border: Border.all(color: const Color(0xFF30363D)),
-          ),
-          child: Row(children: [
-            const SizedBox(width: 10),
-            const Icon(Icons.search, color: Color(0xFF8B949E), size: 16),
-            const SizedBox(width: 8),
-            Text(
-              'Search...',
-              style: GoogleFonts.spaceGrotesk(
-                color: const Color(0xFF484F58),
-                fontSize: 13,
-              ),
+        GestureDetector(
+          onTap: _showSearch,
+          child: Container(
+            width: 220,
+            height: 34,
+            decoration: BoxDecoration(
+              color: const Color(0xFF161B22),
+              borderRadius: BorderRadius.circular(6),
+              border: Border.all(color: const Color(0xFF30363D)),
             ),
-          ]),
+            child: Row(children: [
+              const SizedBox(width: 10),
+              const Icon(Icons.search, color: Color(0xFF8B949E), size: 16),
+              const SizedBox(width: 8),
+              Text(
+                'Search...',
+                style: GoogleFonts.spaceGrotesk(
+                  color: const Color(0xFF484F58),
+                  fontSize: 13,
+                ),
+              ),
+              const Spacer(),
+              Container(
+                margin: const EdgeInsets.only(right: 8),
+                padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 2),
+                decoration: BoxDecoration(
+                  color: const Color(0xFF0D1117),
+                  borderRadius: BorderRadius.circular(3),
+                  border: Border.all(color: const Color(0xFF30363D)),
+                ),
+                child: Text('⌘K', style: GoogleFonts.spaceGrotesk(
+                  color: const Color(0xFF484F58), fontSize: 9)),
+              ),
+            ]),
+          ),
         ),
         const SizedBox(width: 12),
         // Notification bell
@@ -429,6 +407,13 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   Widget _dashboardBody() {
+    return ListenableBuilder(
+      listenable: WarehouseData.instance,
+      builder: (context, _) => _dashboardContent(),
+    );
+  }
+
+  Widget _dashboardContent() {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(
@@ -499,37 +484,38 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   Widget _statsGrid(int cols) {
-    const stats = [
+    final data = WarehouseData.instance;
+    final stats = [
       (
         label: 'TOTAL SKUs',
-        value: '2,847',
-        trend: '+127 this week',
+        value: '${data.totalSkus}',
+        trend: '${data.products.length} products tracked',
         up: true,
-        accent: Color(0xFFE6EDF3),
+        accent: const Color(0xFFE6EDF3),
         icon: Icons.inventory_2_outlined,
       ),
       (
         label: 'PENDING ORDERS',
-        value: '43',
-        trend: '+8 from yesterday',
-        up: false,
-        accent: Color(0xFFF59E0B),
+        value: '${data.pendingOrders}',
+        trend: '${data.processingOrders} processing',
+        up: data.pendingOrders < 5,
+        accent: const Color(0xFFF59E0B),
         icon: Icons.receipt_long_outlined,
       ),
       (
-        label: 'SHIPPED TODAY',
-        value: '128',
-        trend: '+23% vs last week',
+        label: 'IN TRANSIT',
+        value: '${data.shippedToday}',
+        trend: '${data.shipments.length} total shipments',
         up: true,
-        accent: Color(0xFF3FB950),
+        accent: const Color(0xFF3FB950),
         icon: Icons.local_shipping_outlined,
       ),
       (
         label: 'LOW STOCK ALERTS',
-        value: '12',
-        trend: 'Needs attention',
-        up: false,
-        accent: Color(0xFFF85149),
+        value: '${data.lowStockCount}',
+        trend: data.lowStockCount > 0 ? 'Needs attention' : 'All stocked',
+        up: data.lowStockCount == 0,
+        accent: const Color(0xFFF85149),
         icon: Icons.warning_amber_outlined,
       ),
     ];
@@ -560,13 +546,7 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   Widget _ordersTable() {
-    const statusColors = {
-      'Shipped': Color(0xFF4285F4),
-      'Processing': Color(0xFFF59E0B),
-      'Pending': Color(0xFF8B949E),
-      'Delivered': Color(0xFF3FB950),
-    };
-
+    final recentOrders = WarehouseData.instance.orders.take(6).toList();
     return Container(
       decoration: BoxDecoration(
         color: const Color(0xFF161B22),
@@ -613,10 +593,38 @@ class _DashboardScreenState extends State<DashboardScreen>
               _th('DATE', flex: 3),
             ]),
           ),
-          // Rows
-          ..._orders.map((o) {
-            final color = statusColors[o['status']] ?? const Color(0xFF8B949E);
-            return _OrderRow(order: o, statusColor: color);
+          // Rows from real data
+          ...recentOrders.map((o) {
+            final statusColors = <String, Color>{
+              'Shipped': const Color(0xFF4285F4),
+              'Processing': const Color(0xFFF59E0B),
+              'Pending': const Color(0xFF8B949E),
+              'Delivered': const Color(0xFF3FB950),
+              'Cancelled': const Color(0xFFF85149),
+            };
+            final color = statusColors[o.status] ?? const Color(0xFF8B949E);
+            final d = o.createdAt;
+            final now = DateTime.now();
+            final diff = now.difference(d);
+            String dateStr;
+            if (diff.inHours < 24) {
+              dateStr = 'Today, ${d.hour.toString().padLeft(2,'0')}:${d.minute.toString().padLeft(2,'0')}';
+            } else if (diff.inDays == 1) {
+              dateStr = 'Yesterday';
+            } else {
+              const months = ['','Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+              dateStr = '${months[d.month]} ${d.day}';
+            }
+            return _OrderRow(
+              order: {
+                'id': o.id,
+                'customer': o.customer,
+                'items': '${o.totalItems} items',
+                'status': o.status,
+                'date': dateStr,
+              },
+              statusColor: color,
+            );
           }),
           const SizedBox(height: 8),
         ],
@@ -640,6 +648,19 @@ class _DashboardScreenState extends State<DashboardScreen>
   }
 
   Widget _categoryPanel() {
+    final valByCategory = WarehouseData.instance.valueByCategory;
+    final total = valByCategory.values.fold(0.0, (a, b) => a + b);
+    final catColors = <String, Color>{
+      'Food & Beverages': const Color(0xFF3FB950),
+      'Beverages': const Color(0xFF4285F4),
+      'Household Products': const Color(0xFFF59E0B),
+      'Personal Care': const Color(0xFFEA4335),
+      'Electronics': const Color(0xFF9E7BFF),
+      'Textiles': const Color(0xFFE36209),
+    };
+    final entries = valByCategory.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+
     return Container(
       decoration: BoxDecoration(
         color: const Color(0xFF161B22),
@@ -665,14 +686,19 @@ class _DashboardScreenState extends State<DashboardScreen>
           Padding(
             padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
             child: Column(
-              children: _categories.map((c) {
+              children: entries.map((e) {
+                final pct = total > 0 ? (e.value / total * 100).round() : 0;
+                final color = catColors[e.key] ?? const Color(0xFF8B949E);
+                final qty = WarehouseData.instance.products
+                    .where((p) => p.category == e.key)
+                    .fold(0, (s, p) => s + p.quantity);
                 return Padding(
                   padding: const EdgeInsets.only(bottom: 18),
                   child: _CategoryBar(
-                    name: c.$1,
-                    count: c.$2,
-                    pct: c.$3,
-                    color: c.$4,
+                    name: e.key,
+                    count: qty,
+                    pct: pct,
+                    color: color,
                   ),
                 );
               }).toList(),
@@ -683,9 +709,12 @@ class _DashboardScreenState extends State<DashboardScreen>
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                _quickAction(Icons.add_circle_outline, 'Add SKU'),
-                _quickAction(Icons.qr_code_scanner_outlined, 'Scan'),
-                _quickAction(Icons.file_download_outlined, 'Export'),
+                _quickAction(Icons.add_circle_outline, 'Add SKU',
+                    onTap: () => setState(() => _navIndex = 1)),
+                _quickAction(Icons.qr_code_scanner_outlined, 'Scan',
+                    onTap: () => setState(() => _navIndex = 1)),
+                _quickAction(Icons.bar_chart_outlined, 'Reports',
+                    onTap: () => setState(() => _navIndex = 5)),
               ],
             ),
           ),
@@ -694,8 +723,10 @@ class _DashboardScreenState extends State<DashboardScreen>
     );
   }
 
-  Widget _quickAction(IconData icon, String label) {
-    return Column(
+  Widget _quickAction(IconData icon, String label, {VoidCallback? onTap}) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
       children: [
         Container(
           width: 44,
@@ -716,50 +747,22 @@ class _DashboardScreenState extends State<DashboardScreen>
           ),
         ),
       ],
-    );
+    ));
   }
 
-  Widget _comingSoon(String section) {
-    return Center(
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          Container(
-            width: 80,
-            height: 80,
-            decoration: BoxDecoration(
-              color: const Color(0xFF161B22),
-              borderRadius: BorderRadius.circular(16),
-              border: Border.all(color: const Color(0xFF30363D)),
-            ),
-            child: const Icon(
-              Icons.construction_outlined,
-              color: Color(0xFFF59E0B),
-              size: 36,
-            ),
-          ),
-          const SizedBox(height: 20),
-          Text(
-            section.toUpperCase(),
-            style: GoogleFonts.barlowCondensed(
-              color: const Color(0xFFE6EDF3),
-              fontSize: 28,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 3,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'This module is coming soon.',
-            style: GoogleFonts.spaceGrotesk(
-              color: const Color(0xFF8B949E),
-              fontSize: 14,
-            ),
-          ),
-        ],
+  void _showSearch() {
+    showGeneralDialog(
+      context: context,
+      barrierDismissible: true,
+      barrierLabel: 'Search',
+      barrierColor: Colors.transparent,
+      transitionDuration: Duration.zero,
+      pageBuilder: (_, __, ___) => SearchOverlay(
+        onNavigate: (idx) => setState(() => _navIndex = idx),
       ),
     );
   }
+
 }
 
 // ── Nav tile ──────────────────────────────────────────────────────────────────
