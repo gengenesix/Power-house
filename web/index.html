@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <base href="$FLUTTER_BASE_HREF">
+
+  <meta charset="UTF-8">
+  <meta content="IE=Edge" http-equiv="X-UA-Compatible">
+  <meta name="description" content="Power-House - Warehouse Management System">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black">
+  <meta name="apple-mobile-web-app-title" content="Power-House WMS">
+  <link rel="apple-touch-icon" href="icons/Icon-192.png">
+
+  <link rel="icon" type="image/png" href="favicon.png"/>
+
+  <title>Power-House WMS</title>
+  <link rel="manifest" href="manifest.json">
+
+  <style>
+    body {
+      margin: 0;
+      background-color: #0D1117;
+      overflow: hidden;
+    }
+    #loading-screen {
+      position: fixed;
+      top: 0; left: 0; right: 0; bottom: 0;
+      background: #0D1117;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 9999;
+      transition: opacity 0.4s ease;
+    }
+    #loading-screen.hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+    .ph-logo {
+      width: 56px; height: 56px;
+      background: #F59E0B;
+      border-radius: 10px;
+      display: flex; align-items: center; justify-content: center;
+      font-family: sans-serif;
+      font-weight: 900;
+      font-size: 22px;
+      color: #0D1117;
+      letter-spacing: 1px;
+      margin-bottom: 20px;
+    }
+    .loading-bar {
+      width: 120px; height: 2px;
+      background: #21262D;
+      border-radius: 2px;
+      overflow: hidden;
+      margin-top: 24px;
+    }
+    .loading-bar-fill {
+      height: 100%;
+      background: #F59E0B;
+      border-radius: 2px;
+      animation: loadBar 1.8s ease-in-out infinite;
+    }
+    @keyframes loadBar {
+      0% { width: 0%; margin-left: 0; }
+      50% { width: 80%; margin-left: 10%; }
+      100% { width: 0%; margin-left: 100%; }
+    }
+    .loading-text {
+      color: #484F58;
+      font-family: sans-serif;
+      font-size: 11px;
+      letter-spacing: 3px;
+      margin-top: 12px;
+    }
+  </style>
+</head>
+<body>
+  <div id="loading-screen">
+    <div class="ph-logo">PH</div>
+    <div class="loading-text">POWER-HOUSE WMS</div>
+    <div class="loading-bar"><div class="loading-bar-fill"></div></div>
+  </div>
+  <script>
+    window.addEventListener('flutter-first-frame', function() {
+      var s = document.getElementById('loading-screen');
+      if (s) {
+        s.classList.add('hidden');
+        setTimeout(function() { s.remove(); }, 500);
+      }
+    });
+  </script>
+  <script src="flutter_bootstrap.js" async></script>
+</body>
+</html>
