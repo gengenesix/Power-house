@@ -105,7 +105,7 @@ class _AccountPickerDialogState extends State<AccountPickerDialog>
               ),
               const SizedBox(height: 4),
               Text(
-                'to continue to power-house.app',
+                'to continue to abels-powerhouse.app',
                 style: GoogleFonts.roboto(
                   color: const Color(0xFF5F6368),
                   fontSize: 14,

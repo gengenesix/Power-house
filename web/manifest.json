@@ -1,11 +1,11 @@
 {
-    "name": "power_house",
-    "short_name": "power_house",
+    "name": "Abels Power-House WMS",
+    "short_name": "Power-House",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#0175C2",
-    "theme_color": "#0175C2",
-    "description": "A new Flutter project.",
+    "background_color": "#0D1117",
+    "theme_color": "#F59E0B",
+    "description": "Abels Power-House Warehouse Management System",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

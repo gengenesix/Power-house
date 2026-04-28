@@ -1,4 +1,7 @@
 {
+  "buildCommand": "bash build-vercel.sh",
+  "outputDirectory": "build/web",
+  "installCommand": "echo 'Flutter build handled by build-vercel.sh'",
   "rewrites": [
     { "source": "/(.*)", "destination": "/index.html" }
   ]

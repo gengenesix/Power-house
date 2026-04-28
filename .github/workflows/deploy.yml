@@ -1,4 +1,4 @@
-name: Build & Deploy to Vercel
+name: Build & Deploy — Abels Power-House WMS
 
 on:
   push:
@@ -7,7 +7,9 @@ on:
     branches: [main]
 
 jobs:
-  build-and-deploy:
+  # ── Job 1: Build Flutter web ───────────────────────────────────────────────
+  build:
+    name: Build Flutter Web
     runs-on: ubuntu-latest
 
     steps:
@@ -29,24 +31,65 @@ jobs:
       - name: Build web (release)
         run: flutter build web --release --base-href /
 
-      - name: Copy Vercel config to output
+      - name: Copy vercel.json into build output
         run: cp vercel.json build/web/vercel.json
 
-      - name: Deploy to Vercel (Preview)
-        if: github.event_name == 'pull_request'
-        uses: amondnet/vercel-action@v25
+      - name: Upload build artifact
+        uses: actions/upload-artifact@v4
         with:
-          vercel-token: ${{ secrets.VERCEL_TOKEN }}
-          vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
-          vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
-          working-directory: ./build/web
+          name: flutter-web-build
+          path: build/web/
+          retention-days: 1
 
-      - name: Deploy to Vercel (Production)
-        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: amondnet/vercel-action@v25
+  # ── Job 2: Deploy to Vercel ────────────────────────────────────────────────
+  # Requires three GitHub secrets to be set:
+  #   VERCEL_TOKEN       → vercel.com → Account Settings → Tokens
+  #   VERCEL_ORG_ID      → vercel.com → project → Settings → copy "Team ID"
+  #   VERCEL_PROJECT_ID  → vercel.com → project → Settings → copy "Project ID"
+  #
+  # To get these without the CLI:
+  #   1. Go to vercel.com → Add New → Project → Import "Abels-powerhouse"
+  #   2. When prompted for framework, choose "Other" and SKIP the build
+  #      (our GitHub Actions handles the build)
+  #   3. Copy Project ID & Team/Org ID from the project Settings page
+  #   4. Create a token at vercel.com → Account Settings → Tokens
+  #   5. Add all three to: github.com/gengenesix/Abels-powerhouse → Settings → Secrets → Actions
+  deploy-vercel:
+    name: Deploy to Vercel
+    needs: build
+    runs-on: ubuntu-latest
+    if: github.ref == 'refs/heads/main' && github.event_name == 'push'
+
+    steps:
+      - name: Download build artifact
+        uses: actions/download-artifact@v4
         with:
-          vercel-token: ${{ secrets.VERCEL_TOKEN }}
-          vercel-org-id: ${{ secrets.VERCEL_ORG_ID }}
-          vercel-project-id: ${{ secrets.VERCEL_PROJECT_ID }}
-          working-directory: ./build/web
-          vercel-args: '--prod'
+          name: flutter-web-build
+          path: ./web-dist
+
+      - name: Check Vercel secrets
+        id: secrets
+        run: |
+          if [ -n "$VERCEL_TOKEN" ] && [ -n "$VERCEL_ORG_ID" ] && [ -n "$VERCEL_PROJECT_ID" ]; then
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::warning::Vercel secrets not set. Skipping deployment."
+            echo "::warning::Add VERCEL_TOKEN, VERCEL_ORG_ID, VERCEL_PROJECT_ID to repo secrets to enable auto-deploy."
+          fi
+        env:
+          VERCEL_TOKEN: ${{ secrets.VERCEL_TOKEN }}
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}
+
+      - name: Install Vercel CLI
+        if: steps.secrets.outputs.configured == 'true'
+        run: npm install -g vercel@latest
+
+      - name: Deploy to Vercel Production
+        if: steps.secrets.outputs.configured == 'true'
+        working-directory: ./web-dist
+        run: vercel deploy --prod --yes --token=${{ secrets.VERCEL_TOKEN }}
+        env:
+          VERCEL_ORG_ID: ${{ secrets.VERCEL_ORG_ID }}
+          VERCEL_PROJECT_ID: ${{ secrets.VERCEL_PROJECT_ID }}

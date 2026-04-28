@@ -193,7 +193,7 @@ class _DashboardScreenState extends State<DashboardScreen>
             const SizedBox(width: 12),
             Expanded(
               child: Text(
-                'POWER-HOUSE',
+                'ABELS POWER-HOUSE',
                 style: GoogleFonts.barlowCondensed(
                   color: const Color(0xFFE6EDF3),
                   fontSize: 16,

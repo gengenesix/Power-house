@@ -287,7 +287,7 @@ class _LoginScreenState extends State<LoginScreen>
                   const SizedBox(height: 40),
                   Center(
                     child: Text(
-                      'v1.0.0  ·  Power-House WMS',
+                      'v1.0.0  ·  Abels Power-House WMS',
                       style: GoogleFonts.spaceGrotesk(
                         color: const Color(0xFF484F58),
                         fontSize: 11,
