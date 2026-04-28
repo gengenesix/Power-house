@@ -1,11 +1,14 @@
 #!/bin/bash
 # Vercel build script — installs Flutter SDK and builds the web app.
-# Used when deploying via Vercel's native GitHub integration.
+# Runs as root on Vercel, so we fix git safe-directory and suppress warnings.
 set -e
 
 FLUTTER_PINNED="3.38.1"
 RELEASES_URL="https://storage.googleapis.com/flutter_infra_release/releases/releases_linux.json"
 RELEASES_FILE="/tmp/flutter_releases.json"
+
+# ── Fix git "dubious ownership" error (Vercel runs builds as root) ────────────
+git config --global --add safe.directory '*'
 
 echo "==> Fetching Flutter release info..."
 if curl -fsSL --max-time 30 "$RELEASES_URL" -o "$RELEASES_FILE" 2>/dev/null && [ -s "$RELEASES_FILE" ]; then
@@ -38,6 +41,9 @@ echo "==> Extracting Flutter SDK..."
 mkdir -p /tmp/flutter-sdk
 tar xf /tmp/flutter.tar.xz -C /tmp/flutter-sdk --strip-components=1
 export PATH="$PATH:/tmp/flutter-sdk/bin"
+
+# Suppress Flutter root warning and analytics
+export FLUTTER_SUPPRESS_ANALYTICS=true
 
 echo "==> Configuring Flutter..."
 flutter config --no-analytics --enable-web
